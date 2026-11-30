@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#07060f">
-<title>С днём рождения, Дима! 🎂</title>
-<meta property="og:title" content="С днём рождения, Дима! 🎂">
+<title>С днём рождения, Димон! 🎂</title>
+<meta property="og:title" content="С днём рождения, Димон! 🎂">
 <meta property="og:description" content="Подарок. Открывать с наушниками 🎧">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -117,13 +117,13 @@
 // =====================================================================
 const TEXT = {
   startBtn:   'Открыть подарок 🎁',
-  startSub:   'Для Димы. С наушниками лучше 🎧',
+  startSub:   'Для Димона. С наушниками лучше 🎧',
   loading:    'Загружаю подарок…',
-  title:      'С днём рождения, Дима!',
+  title:      'С днём рождения, Димон!',
   hint:       'Покрути рамку пальцем — на обороте тоже кое-что есть',
   hookahBtn:  'Дунуть кальян с бро 💨',
   backBtn:    '↩ Назад',
-  frameBack1: 'С днём рождения, Дима!',
+  frameBack1: 'С днём рождения, Димон!',
   frameBack2: '5.12',
   frameBack3: 'Мечты сбываются, бро 🚀',
   stationSign:'МКС · МОДУЛЬ «ДРУЖБА»',
@@ -140,7 +140,7 @@ const DIALOG = [
   { t: 7.0,  who: 1, text: 'Бро, тут нет верха. Невесомость 😎' },
   { t: 9.0,  who: 0, text: 'Земля в окне — как на контурной карте' },
   { t: 11.0, who: 1, text: 'Физичка бы нами сейчас гордилась' },
-  { t: 12.9, who: 2, text: 'Дима, с днём рождения! 🎂🚀' },
+  { t: 12.9, who: 2, text: 'Димон, с днём рождения! 🎂🚀' },
 ];
 const BUBBLE_DURATION      = 1.9;   // сек, сколько висит каждая реплика (последняя — до конца сцены)
 const SPACE_SCENE_DURATION = 15;    // сек, длительность сцены с кальяном
@@ -905,37 +905,24 @@ const hyper = (() => {
 })();
 
 // =====================================================================
-// ЗВУК (Web Audio — плавные фейды работают и на iPhone)
+// ЗВУК — обычные <audio>: играют и в беззвучном режиме iPhone, и во встроенных браузерах.
+// Фейды через volume (на iPhone громкость из кода не меняется — там просто без фейда).
 // =====================================================================
-const audio = { ctx: null, master: null, muted: false };
-const tracks = { song: { el: $('song'), gain: null, vol: 0, target: 0, rate: 1, timer: 0 }, space: { el: $('space'), gain: null, vol: 0, target: 0, rate: 1, timer: 0 } };
-function initAudio() {
-  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
-  try {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    const ctx = new AC(); audio.ctx = ctx;
-    audio.master = ctx.createGain(); audio.master.connect(ctx.destination);
-    for (const tr of Object.values(tracks)) {
-      const src = ctx.createMediaElementSource(tr.el); tr.gain = ctx.createGain(); tr.gain.gain.value = 0;
-      src.connect(tr.gain); tr.gain.connect(audio.master);
-    }
-    ctx.resume();
-  } catch (e) { console.warn('WebAudio недоступен, фейды через volume', e); audio.ctx = null; for (const tr of Object.values(tracks)) { tr.gain = null; tr.el.volume = 0; } }
-}
-function fade(tr, v, sec) {
-  if (tr.gain) {
-    const t = audio.ctx.currentTime, p = tr.gain.gain;
-    p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(v, t + Math.max(0.02, sec));
-  } else { tr.target = v; tr.rate = Math.abs(v - tr.vol) / Math.max(0.02, sec); }
-}
-function tickAudioFallback(dt) {
+const audio = { muted: false };
+const mkTrack = (el) => ({ el, vol: 0, from: 0, target: 0, t0: 0, dur: 1, timer: 0 });
+const tracks = { song: mkTrack($('song')), space: mkTrack($('space')) };
+function initAudio() { for (const tr of Object.values(tracks)) { tr.vol = tr.from = tr.target = 0; tr.el.volume = 0; } }
+// фейд по реальному времени — не зависит от FPS
+function fade(tr, v, sec) { tr.from = tr.vol; tr.target = v; tr.t0 = performance.now(); tr.dur = Math.max(20, sec * 1000); }
+function tickAudio() {
+  const now = performance.now();
   for (const tr of Object.values(tracks)) {
-    if (tr.gain) continue;
-    const d = tr.target - tr.vol, st = tr.rate * dt;
-    tr.vol = Math.abs(d) <= st ? tr.target : tr.vol + Math.sign(d) * st;
-    tr.el.volume = clamp(audio.muted ? 0 : tr.vol, 0, 1);
+    const k = clamp((now - tr.t0) / tr.dur, 0, 1);
+    tr.vol = lerp(tr.from, tr.target, k);
+    try { tr.el.volume = clamp(tr.vol, 0, 1); } catch (e) {}
   }
 }
+setInterval(tickAudio, 40);
 function play(tr) { clearTimeout(tr.timer); const p = tr.el.play(); if (p && p.catch) p.catch((e) => console.warn('play()', e.name)); }
 function fadeOutPause(tr) { fade(tr, 0, AUDIO_FADE_OUT); clearTimeout(tr.timer); tr.timer = setTimeout(() => tr.el.pause(), AUDIO_FADE_OUT * 1000 + 60); }
 function seek(el, t) {
@@ -944,12 +931,14 @@ function seek(el, t) {
 }
 function setMuted(m) {
   audio.muted = m; $('muteBtn').textContent = m ? '🔇' : '🔊';
-  if (audio.master) { const t = audio.ctx.currentTime; audio.master.gain.cancelScheduledValues(t); audio.master.gain.setValueAtTime(audio.master.gain.value, t); audio.master.gain.linearRampToValueAtTime(m ? 0 : 1, t + 0.15); }
+  for (const tr of Object.values(tracks)) tr.el.muted = m;
 }
 $('muteBtn').addEventListener('click', () => setMuted(!audio.muted));
+// свернули вкладку / заблокировали телефон — пауза, вернулись — продолжаем
+let resumeOnShow = [];
 document.addEventListener('visibilitychange', () => {
-  if (!audio.ctx) return;
-  if (document.hidden) audio.ctx.suspend(); else audio.ctx.resume();
+  if (document.hidden) { resumeOnShow = Object.values(tracks).filter((tr) => !tr.el.paused); resumeOnShow.forEach((tr) => tr.el.pause()); }
+  else { resumeOnShow.forEach((tr) => play(tr)); resumeOnShow = []; }
 });
 
 // =====================================================================
@@ -1116,7 +1105,6 @@ let last = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.1, (now - last) / 1000); last = now; clockT += dt;
-  tickAudioFallback(dt);
   updateHyper(dt);
   renderer.setClearColor(0x000000, 1); renderer.clear();
   if (active === 1) { updateScene1(dt, clockT); renderer.toneMappingExposure = 1.05; renderer.render(s1, cam1); }
@@ -1140,7 +1128,7 @@ addEventListener('resize', onResize);
 let station;
 async function boot() {
   const fontsP = Promise.all([
-    document.fonts.load('80px Lobster', 'Дима'), document.fonts.load('40px Pangolin', 'Мечты'),
+    document.fonts.load('80px Lobster', 'Димон'), document.fonts.load('40px Pangolin', 'Мечты'),
     document.fonts.load('700 40px Rubik', 'МКС'), document.fonts.load('900 40px Rubik', 'КАЛЬЯН'),
   ]).catch(() => {});
   const timeout = new Promise((r) => setTimeout(r, 5000));
@@ -1164,7 +1152,10 @@ async function boot() {
     initAudio();
     play(tracks.song); fade(tracks.song, SONG_VOLUME, START_FADE_IN);
     // «разблокируем» второй трек для iOS внутри жеста пользователя
-    const sp = tracks.space.el.play(); if (sp && sp.then) sp.then(() => { if (mode !== 'space' && mode !== 'toSpace') tracks.space.el.pause(); }).catch(() => {});
+    const se = tracks.space.el; se.muted = true;
+    const sp = se.play();
+    const unmute = () => { se.muted = audio.muted; };
+    if (sp && sp.then) sp.then(() => { if (mode !== 'space' && mode !== 'toSpace') se.pause(); unmute(); }).catch(unmute); else unmute();
     $('start').classList.add('hidden');
     $('muteBtn').classList.remove('hidden');
     setTimeout(() => setPhotoUI(true), 500);
