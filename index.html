@@ -31,7 +31,8 @@
     -webkit-background-clip:text; background-clip:text; color:transparent;
     filter: drop-shadow(0 3px 0 rgba(80,30,0,.55)) drop-shadow(0 0 18px rgba(255,190,80,.35)); }
   #hint { position:absolute; left:0; right:0; bottom:calc(env(safe-area-inset-bottom) + 118px);
-    text-align:center; font-size:14px; color:rgba(255,255,255,.6); padding:0 16px; }
+    text-align:center; font-size:14px; color:rgba(255,255,255,.85); padding:0 16px;
+    text-shadow:0 1px 3px #000, 0 0 10px rgba(0,0,0,.9); }
 
   #hookahWrap { position:absolute; left:50%; bottom:calc(env(safe-area-inset-bottom) + 30px);
     transform:translateX(-50%); animation:pulse 1.6s ease-in-out infinite; }
@@ -71,7 +72,7 @@
 
   /* ---------- старт ---------- */
   #start { position:fixed; inset:0; z-index:10; display:flex; flex-direction:column; align-items:center; justify-content:center;
-    gap:18px; background:radial-gradient(ellipse at 50% 45%, #1d1433 0%, #07060f 70%); transition:opacity 1.4s ease, visibility 1.4s; padding:16px; }
+    gap:18px; background:radial-gradient(ellipse at 50% 45%, rgba(29,20,51,.55) 0%, rgba(7,6,15,.92) 75%), url(city.jpg) center/cover #07060f; transition:opacity 1.4s ease, visibility 1.4s; padding:16px; }
   #startBtn { font:700 clamp(20px, 6vw, 28px)/1 'Rubik', sans-serif; color:#3b1d00; padding:20px 34px; border:0; border-radius:999px;
     cursor:pointer; background:linear-gradient(180deg, #fff4c4, #f5bf4f 55%, #d48a1f);
     box-shadow:0 7px 0 #8a5208, 0 0 40px rgba(255,190,80,.35), inset 0 2px 0 rgba(255,255,255,.7); white-space:nowrap; }
@@ -234,7 +235,16 @@ s1.environment = envTex;
   const g = x.createLinearGradient(0, 0, 0, 512);
   g.addColorStop(0, '#1a0f33'); g.addColorStop(.5, '#2b1438'); g.addColorStop(1, '#07060f');
   x.fillStyle = g; x.fillRect(0, 0, 64, 512);
-  s1.background = canvasTex(c);
+  s1.background = canvasTex(c);   // временно, пока не загрузилось фото города
+}
+// Фото города на фоне: растягиваем «cover» — без искажений, лишнее обрезается
+let cityTex = null;
+function fitCityBg() {
+  if (!cityTex || !cityTex.image) return;
+  const img = cityTex.image, ia = img.width / img.height, sa = innerWidth / innerHeight;
+  if (sa > ia) { cityTex.repeat.set(1, ia / sa); }   // экран шире фото — режем верх/низ
+  else { cityTex.repeat.set(sa / ia, 1); }           // экран уже фото — режем бока
+  cityTex.offset.set((1 - cityTex.repeat.x) / 2, (1 - cityTex.repeat.y) / 2);
 }
 const cam1 = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 100);
 cam1.position.set(0, 0, 7);
@@ -1117,6 +1127,7 @@ function onResize() {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO));
   renderer.setSize(w, h);
   for (const c of [cam1, cam2, hcam]) { c.aspect = w / h; c.updateProjectionMatrix(); }
+  fitCityBg();
   if (!astronauts.length) return;   // сцены ещё строятся
   layout1(); layout2();
 }
@@ -1132,7 +1143,9 @@ async function boot() {
     document.fonts.load('700 40px Rubik', 'МКС'), document.fonts.load('900 40px Rubik', 'КАЛЬЯН'),
   ]).catch(() => {});
   const timeout = new Promise((r) => setTimeout(r, 5000));
-  const [photoTex, f1, f2] = await Promise.all([loadTex('photo.jpg'), loadTex('face1.png'), loadTex('face2.png'), Promise.race([fontsP, timeout])]);
+  const [photoTex, f1, f2, city] = await Promise.all([loadTex('photo.jpg'), loadTex('face1.png'), loadTex('face2.png'),
+    loadTex('city.jpg').catch(() => null), Promise.race([fontsP, timeout])]);
+  if (city) { cityTex = city; s1.background = city; }
 
   buildFrame(photoTex);
   station = buildStation();
