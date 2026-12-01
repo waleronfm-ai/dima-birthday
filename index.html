@@ -30,7 +30,7 @@
     background:linear-gradient(180deg, var(--gold1) 10%, var(--gold2) 55%, var(--gold3) 95%);
     -webkit-background-clip:text; background-clip:text; color:transparent;
     filter: drop-shadow(0 3px 0 rgba(80,30,0,.55)) drop-shadow(0 0 18px rgba(255,190,80,.35)); }
-  #hint { position:absolute; left:0; right:0; bottom:calc(env(safe-area-inset-bottom) + 118px);
+  #hint { position:absolute; left:0; right:0; bottom:calc(env(safe-area-inset-bottom) + 172px);
     text-align:center; font-size:14px; color:rgba(255,255,255,.85); padding:0 16px;
     text-shadow:0 1px 3px #000, 0 0 10px rgba(0,0,0,.9); }
 
@@ -46,6 +46,24 @@
     box-shadow: 0 8px 0 #7d0510, 0 12px 26px rgba(0,0,0,.45), inset 0 2px 0 rgba(255,255,255,.45), inset 0 -3px 0 rgba(0,0,0,.18);
     text-shadow:0 2px 0 rgba(90,0,0,.45); transition: transform .08s, box-shadow .08s; }
   #hookahBtn:active { transform:translateY(6px); box-shadow: 0 2px 0 #7d0510, 0 5px 12px rgba(0,0,0,.45), inset 0 2px 0 rgba(255,255,255,.45); }
+
+  #cigBtn { position:absolute; left:50%; bottom:calc(env(safe-area-inset-bottom) + 114px); transform:translateX(-50%);
+    font:700 clamp(15px, 4.3vw, 19px)/1 'Rubik', sans-serif; color:#2a1600; white-space:nowrap; cursor:pointer;
+    padding:12px 22px 13px; border:2px solid #2a1600; border-radius:999px;
+    background:linear-gradient(180deg, #fff6cf, #ffd25e 60%, #f0a83a);
+    box-shadow:0 5px 0 #2a1600, 0 8px 18px rgba(0,0,0,.45); transition: transform .08s, box-shadow .08s; }
+  #cigBtn:active { transform:translateX(-50%) translateY(4px); box-shadow:0 1px 0 #2a1600, 0 4px 10px rgba(0,0,0,.45); }
+
+  /* ---------- шторка-диафрагма и титр мультика ---------- */
+  #iris { position:fixed; inset:0; z-index:7; pointer-events:none; display:none; --r:2000px;
+    background:radial-gradient(circle at 50% 50%, transparent var(--r), #000 calc(var(--r) + 1.5px)); }
+  #card { position:fixed; inset:0; z-index:9; pointer-events:none; opacity:0; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:6px; text-align:center; padding:16px; }
+  #cardSmall { font:400 clamp(18px, 5vw, 26px)/1.1 'Pangolin', cursive; color:rgba(255,255,255,.75); letter-spacing:.04em; }
+  #cardSmall:empty { display:none; }
+  #cardBig { font:400 clamp(44px, 13vw, 96px)/1.05 'Lobster', cursive;
+    background:linear-gradient(180deg, var(--gold1) 10%, var(--gold2) 55%, var(--gold3) 95%);
+    -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 3px 0 rgba(80,30,0,.55)); }
 
   .cornerBtn { position:absolute; top:calc(env(safe-area-inset-top) + 12px); height:44px; min-width:44px;
     border-radius:22px; border:1px solid rgba(255,255,255,.25); background:rgba(10,10,25,.5);
@@ -67,6 +85,10 @@
   .bubble.big { max-width:min(88vw, 520px); font-size:clamp(22px, 6.4vw, 36px); padding:12px 22px 14px;
     background:linear-gradient(180deg,#fff7cf,#ffd76a); border-color:#4a2600; color:#4a2600; box-shadow:6px 6px 0 #4a2600; }
   .bubble.big::before, .bubble.big::after { display:none; }
+  .bubble.shout { color:#c8000f; border-color:#c8000f; box-shadow:5px 5px 0 #c8000f; font-size:clamp(22px, 6.2vw, 32px); }
+  .bubble.shout::before { border-color:#c8000f transparent transparent; }
+  .bubble.shout.show { animation:shout .14s ease-in-out infinite alternate; }
+  @keyframes shout { from { rotate:-3deg; } to { rotate:3deg; } }
 
   #flash { position:fixed; inset:0; background:#fff; opacity:0; pointer-events:none; z-index:8; }
 
@@ -89,6 +111,7 @@
   <div id="photoUI" class="fade hidden">
     <h1 id="title"></h1>
     <div id="hint"></div>
+    <button id="cigBtn"></button>
     <div id="hookahWrap"><button id="hookahBtn"></button></div>
   </div>
   <button id="backBtn" class="cornerBtn fade hidden"></button>
@@ -96,6 +119,8 @@
   <div id="bubbles"></div>
 </div>
 <div id="flash"></div>
+<div id="iris"></div>
+<div id="card"><div id="cardSmall"></div><div id="cardBig"></div></div>
 
 <div id="start">
   <button id="startBtn" disabled></button>
@@ -105,6 +130,7 @@
 
 <audio id="song" src="song.mp3" preload="auto" loop></audio>
 <audio id="space" src="space.mp3" preload="auto" loop></audio>
+<audio id="kasta" src="kasta.mp3" preload="auto" loop></audio>
 
 <script type="importmap">
 { "imports": {
@@ -130,7 +156,22 @@ const TEXT = {
   stationSign:'МКС · МОДУЛЬ «ДРУЖБА»',
   stationSign2:'КАЛЬЯННАЯ ЗОНА 💨',
   webglError: 'Браузер не тянет 3D 😢 Открой ссылку в Chrome или Safari.',
+  cigBtn:     '🎬 Сига с бро',
+  cigCard1:   '',            // маленькая строка над названием (пусто — не показывается)
+  cigCard2:   'Сига с бро',
+  cigGraffiti:'ДИМОН + БРО',
 };
+
+// Мультик «Сига с бро». who: 0 — Димон (слева), 1 — я (справа). t — секунда от начала мультика
+const CIG_DIALOG = [
+  { t: 2.9,  who: 0, text: 'На, попробуй! Тяни в себя 😏', dur: 2.6 },
+  { t: 5.95, who: 1, text: 'Кхе-кхе-кхе!!', dur: 1.6 },
+  { t: 9.45, who: 1, text: 'Бро, я умираю!!! 😵', shout: true, dur: Infinity },
+];
+const CIG_SCENE_DURATION = 13.5;   // сек, потом сам возвращается к рамке
+// kasta.mp3 — кусок 0:24.8–1:24.8 оригинала: бит и куплет вступают на 2.2 с — ровно когда раскрывается шторка
+const KASTA_VOLUME       = 1.0;
+const IRIS_CLOSE = 0.6, IRIS_OPEN = 0.7, CARD_HOLD = 1.6;   // сек, шторка и титр
 
 // who: 0 — левый (светловолосый), 1 — правый (темноволосый), 2 — оба хором
 // t — секунда от начала космической сцены
@@ -176,6 +217,7 @@ $('startSub').textContent = TEXT.startSub;
 $('title').textContent = TEXT.title;
 $('hint').textContent = TEXT.hint;
 $('hookahBtn').textContent = TEXT.hookahBtn;
+$('cigBtn').textContent = TEXT.cigBtn;
 $('backBtn').textContent = TEXT.backBtn;
 
 const rand = (a = 0, b = 1) => a + Math.random() * (b - a);
@@ -198,6 +240,8 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 renderer.autoClear = false;
+renderer.shadowMap.enabled = true;               // тени есть только в мультике
+renderer.shadowMap.type = IS_MOBILE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 const maxAniso = renderer.capabilities.getMaxAnisotropy();
 
 const pmrem = new THREE.PMREMGenerator(renderer);
@@ -396,8 +440,10 @@ const confetti = (() => {
 function layout1() {
   const a = cam1.aspect, tanH = Math.tan(THREE.MathUtils.degToRad(cam1.fov / 2));
   const dW = (FRAME_OUTER_W / 2 / 0.86) / (tanH * a);
-  const dH = (FRAME_OUTER_H / 2 / 0.52) / tanH;
+  const dH = (FRAME_OUTER_H / 2 / 0.46) / tanH;
   const d = Math.max(dW, dH);
+  // рамку чуть выше центра — внизу место под подсказку и две кнопки
+  cam1.setViewOffset(innerWidth, innerHeight, 0, innerHeight * 0.035, innerWidth, innerHeight);
   cam1.position.setLength(d);
   controls.minDistance = d * 0.62; controls.maxDistance = d * 1.45;
   controls.update();
@@ -774,8 +820,8 @@ function updateHoses(t) {
 }
 
 // --- дым ---
-const smoke = (() => {
-  const N = SMOKE_MAX;
+// buoy — всплытие (м/с²; минус — падает вниз, как брызги), damp — торможение
+function makeSmoke(scene, N, color, buoy = 0, dampK = 0.45) {
   const pos = new Float32Array(N * 3), size = new Float32Array(N), alpha = new Float32Array(N);
   const vel = new Float32Array(N * 3), age = new Float32Array(N), life = new Float32Array(N), s0 = new Float32Array(N), s1v = new Float32Array(N), amax = new Float32Array(N);
   const geo = new THREE.BufferGeometry();
@@ -783,14 +829,14 @@ const smoke = (() => {
   geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1).setUsage(THREE.DynamicDrawUsage));
   geo.setAttribute('aAlpha', new THREE.BufferAttribute(alpha, 1).setUsage(THREE.DynamicDrawUsage));
   const mat = new THREE.ShaderMaterial({
-    uniforms: { uTex: { value: softDotTexture(128, true) }, uScale: { value: 400 }, uColor: { value: new THREE.Color(0xe6e9f5) } },
+    uniforms: { uTex: { value: softDotTexture(128, true) }, uScale: { value: 400 }, uColor: { value: new THREE.Color(color) } },
     vertexShader: `attribute float aSize; attribute float aAlpha; varying float vA; uniform float uScale;
       void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); gl_Position = projectionMatrix*mv; gl_PointSize = aSize*uScale/max(0.1,-mv.z); vA = aAlpha; }`,
     fragmentShader: `uniform sampler2D uTex; uniform vec3 uColor; varying float vA;
       void main(){ float a = texture2D(uTex, gl_PointCoord).a * vA; if (a < 0.004) discard; gl_FragColor = vec4(uColor, a); }`,
     transparent: true, depthWrite: false,
   });
-  const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; pts.renderOrder = 5; s2.add(pts);
+  const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; pts.renderOrder = 5; scene.add(pts);
   let next = 0;
   return {
     mat,
@@ -802,11 +848,11 @@ const smoke = (() => {
     },
     clear() { life.fill(0); age.fill(1); size.fill(0); alpha.fill(0); },
     update(dt) {
-      const damp = Math.exp(-0.45 * dt);
+      const damp = Math.exp(-dampK * dt);
       for (let i = 0; i < N; i++) {
         if (age[i] >= life[i]) { alpha[i] = 0; size[i] = 0; continue; }
         age[i] += dt; const k = age[i] / life[i];
-        vel[i * 3] *= damp; vel[i * 3 + 1] *= damp; vel[i * 3 + 2] *= damp;
+        vel[i * 3] *= damp; vel[i * 3 + 1] = vel[i * 3 + 1] * damp + buoy * dt; vel[i * 3 + 2] *= damp;
         pos[i * 3] += vel[i * 3] * dt; pos[i * 3 + 1] += vel[i * 3 + 1] * dt; pos[i * 3 + 2] += vel[i * 3 + 2] * dt;
         size[i] = lerp(s0[i], s1v[i], 1 - Math.pow(1 - k, 2.2));
         alpha[i] = amax[i] * smooth(0, 0.1, k) * Math.pow(1 - k, 1.4);
@@ -814,7 +860,8 @@ const smoke = (() => {
       geo.attributes.position.needsUpdate = true; geo.attributes.aSize.needsUpdate = true; geo.attributes.aAlpha.needsUpdate = true;
     },
   };
-})();
+}
+const smoke = makeSmoke(s2, SMOKE_MAX, 0xe6e9f5);
 const exhales = []; // {who, left, rate, acc}
 function startExhale(who) { exhales.push({ who, left: 1.0, acc: 0 }); coalBoost = 1; }
 const _sv = new THREE.Vector3(), _sp = new THREE.Vector3(), _fw = new THREE.Vector3();
@@ -865,6 +912,491 @@ function layout2() {
   }
   cam2Base.set(0, 0.15, Math.min(d, ROOM.z1 - 1.5));
   smoke.mat.uniforms.uScale.value = renderer.domElement.height / (2 * tanH);
+}
+
+// =====================================================================
+// СЦЕНА 3 — мультик «Сига с бро»: угол панельки, сидим на асфальте, ноги в ливнёвке
+// =====================================================================
+const s3 = new THREE.Scene();
+s3.environment = envTex;
+s3.environmentIntensity = 0.35;
+const cam3 = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.1, 300);
+const cam3Look = new THREE.Vector3(0.05, 0.5, -0.1);
+const cam3Dir = new THREE.Vector3(0.95, 1.75, 3.2).normalize();
+let cam3Dist = 4.5;
+const smoke3 = makeSmoke(s3, IS_MOBILE ? 200 : 300, 0xc3cad6, 0.16, 0.9);
+const splash = makeSmoke(s3, 70, 0xa9d0e6, -6, 0.3);
+
+function mkCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }
+function speckle(x, w, h, n, colors, r0, r1, a) {
+  for (let i = 0; i < n; i++) { x.globalAlpha = rand(a * 0.3, a); x.fillStyle = colors[i % colors.length]; const r = rand(r0, r1); x.fillRect(rand(0, w), rand(0, h), r, r); }
+  x.globalAlpha = 1;
+}
+function repTex(c, rx, ry) { const t = canvasTex(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); return t; }
+function asphaltCanvas() {
+  const [c, x] = mkCanvas(256, 256);
+  x.fillStyle = '#56575b'; x.fillRect(0, 0, 256, 256);
+  speckle(x, 256, 256, 5000, ['#707175', '#3c3d40', '#85868b', '#4a4b4f'], 1, 2.5, 0.8);
+  x.strokeStyle = 'rgba(28,28,30,.65)'; x.lineWidth = 1.2;
+  for (let k = 0; k < 3; k++) {
+    x.beginPath(); let px = rand(30, 226), py = rand(30, 226); x.moveTo(px, py);
+    for (let j = 0; j < 5; j++) { px = clamp(px + rand(-22, 22), 2, 254); py = clamp(py + rand(-22, 22), 2, 254); x.lineTo(px, py); }
+    x.stroke();
+  }
+  return c;
+}
+function grassCanvas() {
+  const [c, x] = mkCanvas(256, 256);
+  x.fillStyle = '#5a8936'; x.fillRect(0, 0, 256, 256);
+  const cols = ['#6fa044', '#4b7a2c', '#86b552', '#3f6b25', '#9cc464'];
+  for (let i = 0; i < 2600; i++) {
+    x.strokeStyle = cols[i % cols.length]; x.globalAlpha = rand(.4, .9); x.lineWidth = rand(1, 2);
+    const px = rand(0, 256), py = rand(0, 256); x.beginPath(); x.moveTo(px, py); x.lineTo(px + rand(-2, 2), py - rand(3, 8)); x.stroke();
+  }
+  x.globalAlpha = 1; return c;
+}
+function concreteCanvas() {
+  const [c, x] = mkCanvas(256, 256);
+  x.fillStyle = '#aaa69d'; x.fillRect(0, 0, 256, 256);
+  speckle(x, 256, 256, 4000, ['#bdb9b0', '#8f8b83', '#9e9a91'], 1, 3, 0.6);
+  for (let k = 0; k < 10; k++) { x.fillStyle = `rgba(${rand() < .5 ? '70,85,55' : '90,80,70'},${rand(.06, .16)})`; x.beginPath(); x.arc(rand(0, 256), rand(0, 256), rand(8, 30), 0, 7); x.fill(); }
+  return c;
+}
+// стена панельки: сетка панелей, швы, окна, цоколь, граффити
+function makeWallTex(cols, rows, W, H, o = {}) {
+  const [c, x] = mkCanvas(W, H);
+  const pw = W / cols, ph = H / rows;
+  x.fillStyle = '#cdc5b5'; x.fillRect(0, 0, W, H);
+  speckle(x, W, H, 9000, ['#bbb2a1', '#dbd4c6', '#a9a08f'], 1, 3, 0.45);
+  for (let r = 0; r < rows; r++) for (let q = 0; q < cols; q++) {
+    x.fillStyle = `rgba(${rand() < .5 ? '95,85,65' : '255,250,240'},${rand(0.02, 0.08)})`; x.fillRect(q * pw, r * ph, pw, ph);
+  }
+  const plinth = ph * 0.25;
+  x.fillStyle = '#887e72'; x.fillRect(0, H - plinth, W, plinth);
+  speckle(x, W, plinth, 1500, ['#776d62', '#998f83'], 1, 3, 0.6);
+  for (let i = 0; i < 1500; i++) { x.fillStyle = Math.random() < .5 ? 'rgba(119,109,98,.5)' : 'rgba(153,143,131,.5)'; x.fillRect(rand(0, W), H - plinth + rand(0, plinth), 2, 2); }
+  if (o.windows) {
+    const curtains = ['#f2c6d2', '#cfe3f7', '#f7e7a8', '#d8f0c8', '#f4d2b0'];
+    for (let r = 0; r < rows; r++) for (let q = 0; q < cols; q++) {
+      const bottom = r === rows - 1;
+      if (o.door !== undefined && bottom && q === o.door) {
+        const dw = pw * 0.36, dh = ph * 0.62, dx = q * pw + (pw - dw) / 2, dy = H - dh;
+        x.fillStyle = '#e9e5dc'; x.fillRect(dx - 8, dy - 8, dw + 16, dh + 8);
+        x.fillStyle = '#6a4630'; x.fillRect(dx, dy, dw, dh);
+        x.fillStyle = '#7d573d'; x.fillRect(dx + 8, dy + 8, dw / 2 - 12, dh - 16); x.fillRect(dx + dw / 2 + 4, dy + 8, dw / 2 - 12, dh - 16);
+        x.fillStyle = '#d9d2c0'; x.fillRect(dx + dw / 2 - 18, dy - 34, 36, 22);
+        x.fillStyle = '#2a4d8f'; x.font = '700 18px Rubik, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('2', dx + dw / 2, dy - 23);
+        continue;
+      }
+      const ww = pw * 0.5, wh = ph * 0.46, wx = q * pw + (pw - ww) / 2, wy = r * ph + ph * (bottom ? 0.24 : 0.22);
+      x.fillStyle = '#efece4'; x.fillRect(wx - 5, wy - 5, ww + 10, wh + 10);
+      const lit = Math.random() < 0.12;
+      const g = x.createLinearGradient(0, wy, 0, wy + wh);
+      if (lit) { g.addColorStop(0, '#ffe39a'); g.addColorStop(1, '#e89a3c'); } else { g.addColorStop(0, '#a9c3dd'); g.addColorStop(1, '#34465c'); }
+      x.fillStyle = g; x.fillRect(wx, wy, ww, wh);
+      if (Math.random() < 0.55) { x.fillStyle = curtains[(r * 7 + q * 3) % curtains.length]; x.globalAlpha = 0.85; x.fillRect(wx, wy, ww * 0.26, wh); x.fillRect(wx + ww * 0.74, wy, ww * 0.26, wh); x.globalAlpha = 1; }
+      x.fillStyle = '#efece4'; x.fillRect(wx + ww / 2 - 3, wy, 6, wh); x.fillRect(wx, wy + wh * 0.3, ww / 2, 5);
+      x.fillStyle = '#8f877a'; x.fillRect(wx - 8, wy + wh + 5, ww + 16, 6);
+      if (Math.random() < 0.35) { const sg = x.createLinearGradient(0, wy + wh + 11, 0, wy + wh + 11 + ph * 0.22); sg.addColorStop(0, 'rgba(110,80,50,.35)'); sg.addColorStop(1, 'rgba(110,80,50,0)'); x.fillStyle = sg; x.fillRect(wx + rand(0, ww - 10), wy + wh + 11, rand(4, 9), ph * 0.22); }
+    }
+  }
+  x.strokeStyle = '#6f675b'; x.lineWidth = 4;
+  for (let q = 1; q < cols; q++) { x.beginPath(); x.moveTo(q * pw, 0); x.lineTo(q * pw, H - plinth); x.stroke(); }
+  for (let r = 1; r < rows; r++) { x.beginPath(); x.moveTo(0, r * ph); x.lineTo(W, r * ph); x.stroke(); }
+  x.strokeStyle = 'rgba(235,229,216,.8)'; x.lineWidth = 1.5;
+  for (let q = 1; q < cols; q++) { x.beginPath(); x.moveTo(q * pw + 3, 0); x.lineTo(q * pw + 3, H - plinth); x.stroke(); }
+  for (let r = 1; r < rows; r++) { x.beginPath(); x.moveTo(0, r * ph + 3); x.lineTo(W, r * ph + 3); x.stroke(); }
+  if (o.graffiti) {
+    const fs = plinth * 0.5;
+    x.save(); x.translate(o.graffitiX * W, H - plinth * 0.42); x.rotate(-0.04);
+    x.font = `900 ${fs}px Rubik, sans-serif`; x.textAlign = 'left'; x.textBaseline = 'middle';
+    x.lineJoin = 'round'; x.lineWidth = fs * 0.16; x.strokeStyle = 'rgba(255,255,255,.9)'; x.strokeText(o.graffiti, 0, 0);
+    x.fillStyle = '#2f5bd6'; x.fillText(o.graffiti, 0, 0);
+    x.fillStyle = 'rgba(47,91,214,.6)'; for (let i = 0; i < 6; i++) x.fillRect(rand(0, fs * 5), fs * 0.35, 3, rand(6, 22));
+    x.restore();
+  }
+  return canvasTex(c);
+}
+function skyTexture() {
+  const [c, x] = mkCanvas(512, 512);
+  const g = x.createLinearGradient(0, 0, 0, 512);
+  g.addColorStop(0, '#4b8bd3'); g.addColorStop(0.55, '#9ccaf0'); g.addColorStop(0.82, '#ffe3b8'); g.addColorStop(1, '#ffcf96');
+  x.fillStyle = g; x.fillRect(0, 0, 512, 512);
+  for (let k = 0; k < 7; k++) {
+    const cx = rand(0, 512), cy = rand(40, 250), s = rand(26, 52);
+    for (let j = 0; j < 6; j++) {
+      const gx = cx + rand(-1.6, 1.6) * s, gy = cy + rand(-0.3, 0.3) * s, r = s * rand(0.5, 0.9);
+      const rg = x.createRadialGradient(gx, gy, 0, gx, gy, r); rg.addColorStop(0, 'rgba(255,255,255,.85)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
+      x.fillStyle = rg; x.fillRect(gx - r, gy - r, 2 * r, 2 * r);
+    }
+  }
+  return canvasTex(c);
+}
+function chalkTexture() {   // мелом «классики» на асфальте
+  const [c, x] = mkCanvas(256, 512);
+  x.strokeStyle = 'rgba(255,255,255,.75)'; x.lineWidth = 5; x.lineCap = 'round';
+  x.fillStyle = 'rgba(255,255,255,.75)'; x.font = '700 40px Pangolin, cursive'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  const cell = 70, cx = 128; let y = 470, n = 1;
+  for (const pair of [false, false, true, false, true, false]) {
+    if (pair) { x.strokeRect(cx - cell, y - cell, cell, cell); x.strokeRect(cx, y - cell, cell, cell); x.fillText(n++, cx - cell / 2, y - cell / 2); x.fillText(n++, cx + cell / 2, y - cell / 2); }
+    else { x.strokeRect(cx - cell / 2, y - cell, cell, cell); x.fillText(n++, cx, y - cell / 2); }
+    y -= cell;
+  }
+  const t = canvasTex(c); return t;
+}
+
+const yard = {};
+const GUT_W = 0.78;   // ширина ливнёвки
+const BLD_X = 1.05;   // x угла панельки (сразу справа от нас)
+function buildYard() {
+  s3.background = skyTexture();
+  s3.fog = new THREE.Fog(0xd6e3ee, 28, 95);
+  s3.add(new THREE.HemisphereLight(0xd2e4ff, 0x7a6a55, 1.15));
+  const sun = new THREE.DirectionalLight(0xffdcb0, 2.7);
+  sun.position.set(5.5, 9, 6.5); sun.target.position.set(0, 0, -0.4);
+  sun.castShadow = true; sun.shadow.mapSize.set(IS_MOBILE ? 1024 : 2048, IS_MOBILE ? 1024 : 2048);
+  Object.assign(sun.shadow.camera, { left: -3.5, right: 3.5, top: 3.5, bottom: -3.5, near: 1, far: 30 });
+  sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
+  s3.add(sun, sun.target);
+
+  const conc = new THREE.MeshStandardMaterial({ map: repTex(concreteCanvas(), 30, 0.6), roughness: 0.95 });
+  const concLip = new THREE.MeshStandardMaterial({ color: 0xeeeae2, map: repTex(concreteCanvas(), 40, 0.15), roughness: 0.9 });
+  const asph = new THREE.MeshStandardMaterial({ map: repTex(asphaltCanvas(), 16, 12), roughness: 0.92 });
+  const grass = new THREE.MeshStandardMaterial({ map: repTex(grassCanvas(), 18, 14), roughness: 1 });
+
+  // асфальт у дома (верх y=0, передняя грань z=0 — задняя стенка ливнёвки), газон за ливнёвкой
+  const asphalt = mesh(new THREE.BoxGeometry(40, 0.6, 30), [conc, conc, asph, conc, conc, conc]); asphalt.position.set(0, -0.3, -15); asphalt.receiveShadow = true; s3.add(asphalt);
+  const lawn = mesh(new THREE.BoxGeometry(40, 0.6, 30), [conc, conc, grass, conc, conc, conc]); lawn.position.set(0, -0.3, GUT_W + 15); lawn.receiveShadow = true; s3.add(lawn);
+  const floor = mesh(new THREE.BoxGeometry(40, 0.1, GUT_W), conc); floor.position.set(0, -0.38, GUT_W / 2); floor.receiveShadow = true; s3.add(floor);
+  for (const z of [-0.035, GUT_W + 0.04]) { const lip = mesh(new THREE.BoxGeometry(40, 0.07, 0.09), concLip); lip.position.set(0, 0.012, z); lip.receiveShadow = true; s3.add(lip); }
+  const water = mesh(new THREE.PlaneGeometry(40, GUT_W - 0.01), new THREE.MeshStandardMaterial({ color: 0x4d5e4a, roughness: 0.06, metalness: 0.25, transparent: true, opacity: 0.88 }));
+  water.rotation.x = -Math.PI / 2; water.position.set(0, -0.3, GUT_W / 2); water.receiveShadow = true; s3.add(water);
+  // листья на воде
+  const leafCols = [0xd9a03a, 0xc5602a, 0xa8b23c, 0xe0c050];
+  for (let i = 0; i < 14; i++) {
+    const l = mesh(new THREE.CircleGeometry(0.035, 6), new THREE.MeshStandardMaterial({ color: leafCols[i % 4], roughness: 0.8, side: THREE.DoubleSide }));
+    l.rotation.set(-Math.PI / 2, 0, rand(0, 6)); l.scale.set(1, 1.7, 1); l.position.set(rand(-3.5, 3.5), -0.295, rand(0.08, GUT_W - 0.08)); s3.add(l);
+  }
+  // бумажный кораблик плывёт по ливнёвке
+  const boat = new THREE.Group(); s3.add(boat);
+  const paperM = new THREE.MeshStandardMaterial({ color: 0xf7f4ec, roughness: 0.8, side: THREE.DoubleSide });
+  const hull = mesh(new THREE.CylinderGeometry(0.09, 0.05, 0.05, 4, 1), paperM); hull.rotation.y = Math.PI / 4; hull.scale.set(1.8, 1, 0.55); boat.add(hull);
+  const sailS = new THREE.Shape(); sailS.moveTo(-0.07, 0); sailS.lineTo(0.07, 0); sailS.lineTo(0, 0.1); sailS.closePath();
+  const sail = mesh(new THREE.ShapeGeometry(sailS), paperM); sail.position.y = 0.02; boat.add(sail);
+  boat.position.set(-2, -0.28, GUT_W * 0.55); yard.boat = boat;
+
+  // классики мелом
+  const chalk = mesh(new THREE.PlaneGeometry(0.75, 1.5), new THREE.MeshBasicMaterial({ map: chalkTexture(), transparent: true, depthWrite: false, opacity: 0.8 }));
+  chalk.rotation.set(-Math.PI / 2, 0, 0.25); chalk.position.set(-2.3, 0.003, -0.8); s3.add(chalk);
+
+  // панелька: угол в точке (1.6, -1.6). Фасад с окнами смотрит на +z, глухой торец — на +x
+  const fM = new THREE.MeshStandardMaterial({ map: makeWallTex(6, 5, 1024, 920, { windows: true, door: 1, graffiti: TEXT.cigGraffiti, graffitiX: 0.52 }), roughness: 0.88 });
+  const sM = new THREE.MeshStandardMaterial({ map: makeWallTex(4, 5, 1024, 996, {}), roughness: 0.9 });
+  const plain = new THREE.MeshStandardMaterial({ color: 0xbdb5a6, roughness: 0.9 });
+  const roof = new THREE.MeshStandardMaterial({ color: 0x55504a, roughness: 0.9 });
+  const bld = mesh(new THREE.BoxGeometry(15.6, 14, 14.4), [sM, plain, roof, roof, fM, plain]);
+  bld.position.set(BLD_X - 7.8, 7, -1.6 - 7.2); bld.receiveShadow = true; s3.add(bld);
+  const concSmall = new THREE.MeshStandardMaterial({ color: 0xd8d3c8, roughness: 0.9 });
+  const balM = [0xd8cfbd, 0x9fb3c8, 0xc98f6a, 0xe0d7a8].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 }));
+  const skip = new Set(['0-2', '2-4', '4-1']);
+  for (const q of [0, 2, 4]) for (let f = 1; f <= 4; f++) {
+    if (skip.has(q + '-' + f)) continue;
+    const g = new THREE.Group(); g.position.set(BLD_X - 15.6 + (q + 0.5) * 2.6, f * 2.8 + 0.02, -1.6); s3.add(g);
+    const slab = mesh(new THREE.BoxGeometry(2.2, 0.12, 0.95), concSmall); slab.position.z = 0.475; g.add(slab);
+    const m = balM[(q + f) % balM.length];
+    const fr = mesh(new THREE.BoxGeometry(2.2, 1.0, 0.06), m); fr.position.set(0, 0.56, 0.92); g.add(fr);
+    for (const sx of [-1, 1]) { const sd = mesh(new THREE.BoxGeometry(0.06, 1.0, 0.9), m); sd.position.set(sx * 1.07, 0.56, 0.47); g.add(sd); }
+  }
+  const canopy = mesh(new THREE.BoxGeometry(2.0, 0.14, 1.2), concSmall); canopy.position.set(BLD_X - 15.6 + 1.5 * 2.6, 2.45, -1.0); s3.add(canopy);
+  // соседняя панелька вдали
+  const far = mesh(new THREE.BoxGeometry(18, 14, 10), [plain, plain, roof, roof, fM, plain]); far.position.set(17, 7, -26); far.rotation.y = -0.35; s3.add(far);
+  // деревья и бурьян
+  const trunkM = new THREE.MeshStandardMaterial({ color: 0x5b4330, roughness: 1 });
+  const leafM = [0x4f8a32, 0x5f9a3a, 0x3f7a2a].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, flatShading: true }));
+  const tree = (x, z, s) => {
+    const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(s); s3.add(g);
+    const tr = mesh(new THREE.CylinderGeometry(0.12, 0.18, 2.2, 8), trunkM); tr.position.y = 1.1; tr.castShadow = true; g.add(tr);
+    [[0, 2.6, 0, 1.1], [0.6, 2.3, 0.2, 0.8], [-0.55, 2.4, -0.1, 0.85], [0.1, 3.2, -0.1, 0.8]].forEach(([a, b, cz, r], i) => {
+      const l = mesh(new THREE.IcosahedronGeometry(r, 1), leafM[i % 3]); l.position.set(a, b, cz); l.castShadow = true; g.add(l);
+    });
+  };
+  tree(5.2, -0.6, 1.15); tree(-7, 3.5, 1.0); tree(9.5, -7, 1.35); tree(13.5, -14, 1.5); tree(-4, -30, 1.6);
+  const weedM = [0x5c8f35, 0x7aa845, 0x4a7a2a].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, flatShading: true }));
+  for (let i = 0; i < 40; i++) {
+    const h = rand(0.08, 0.26), w = mesh(new THREE.ConeGeometry(rand(0.025, 0.05), h, 4), weedM[i % 3]);
+    w.position.set(rand(-4.5, 4.5), h / 2, rand(GUT_W + 0.1, GUT_W + 0.45)); w.rotation.z = rand(-0.25, 0.25); s3.add(w);
+  }
+}
+
+// --- пацаны: лицо со школьного фото на «голове-шаре», руки на простом IK ---
+const kids = [];
+const _w1 = new THREE.Vector3(), _w2 = new THREE.Vector3(), _w3 = new THREE.Vector3(), _w4 = new THREE.Vector3(), _w5 = new THREE.Vector3(), _yAxis = new THREE.Vector3(0, 1, 0);
+function placeBone(m, A, B) { m.position.addVectors(A, B).multiplyScalar(0.5); _w3.subVectors(B, A).normalize(); m.quaternion.setFromUnitVectors(_yAxis, _w3); }
+function stripesTexture() {
+  const [c, x] = mkCanvas(64, 256);
+  x.fillStyle = '#4b3b2d'; x.fillRect(0, 0, 64, 256);
+  const cols = ['#8c7a5c', '#2e241b', '#6b5a43'];
+  for (let y = 0, i = 0; y < 256; y += 21, i++) { x.fillStyle = cols[i % 3]; x.fillRect(0, y, 64, 7); }
+  const t = canvasTex(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 2); return t;
+}
+function makeKid(faceTex, o) {
+  const root = new THREE.Group(); root.position.copy(o.pos); s3.add(root);
+  const body = new THREE.Group(); body.position.y = 0.1; root.add(body);
+  const cloth = new THREE.MeshStandardMaterial({ color: o.cloth, map: o.clothMap || null, roughness: 0.9 });
+  const pants = new THREE.MeshStandardMaterial({ color: o.pants, roughness: 0.85 });
+  const skin = new THREE.MeshStandardMaterial({ color: 0xf0c4a0, roughness: 0.7 });
+  const shoe = new THREE.MeshStandardMaterial({ color: 0x1c1c1f, roughness: 0.6 });
+  const cast = (m) => { m.castShadow = true; return m; };
+  const torso = cast(mesh(new THREE.CapsuleGeometry(0.2, 0.26, 6, 18), cloth)); torso.position.y = 0.33; torso.scale.z = 0.8; body.add(torso);
+  if (o.collar) { const col = mesh(new THREE.TorusGeometry(0.11, 0.035, 8, 20), new THREE.MeshStandardMaterial({ color: o.collar, roughness: 0.8 })); col.rotation.x = Math.PI / 2; col.position.y = 0.64; body.add(col); }
+  const pelvis = cast(mesh(new THREE.CapsuleGeometry(0.12, 0.14, 4, 12), pants)); pelvis.rotation.z = Math.PI / 2; pelvis.position.set(0, 0.07, 0.02); body.add(pelvis);
+  const head = new THREE.Group(); head.position.y = 0.95; body.add(head);
+  const neck = mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.16, 12), skin); neck.position.y = -0.3; head.add(neck);
+  head.add(cast(mesh(new THREE.SphereGeometry(0.3, 32, 24), new THREE.MeshStandardMaterial({ color: o.hair, roughness: 0.95 }))));
+  for (const sx of [-1, 1]) { const ear = mesh(new THREE.SphereGeometry(0.065, 12, 10), skin); ear.position.set(sx * 0.29, -0.03, 0.03); ear.scale.set(0.6, 1, 1); head.add(ear); }
+  // лицо — сферический «колпачок» спереди, круглая фотка натянута по x/y
+  const R = 0.306, CAP = 1.12, k = R * Math.sin(CAP);
+  const fg = new THREE.SphereGeometry(R, 40, 20, 0, Math.PI * 2, 0, CAP); fg.rotateX(Math.PI / 2);
+  const fp = fg.attributes.position, fuv = fg.attributes.uv;
+  const zoom = o.faceZoom || 0.78;   // < 1 — берём только середину круглой фотки, без фона по краям
+  for (let i = 0; i < fp.count; i++) fuv.setXY(i, 0.5 + fp.getX(i) / (2 * k) * zoom + (o.faceShiftX || 0), 0.5 + fp.getY(i) / (2 * k) * zoom + (o.faceShiftY || 0));
+  const faceMat = new THREE.MeshBasicMaterial({ map: faceTex, transparent: true, toneMapped: false });
+  head.add(mesh(fg, faceMat));
+  const mkArm = (sx) => {
+    const a = { sx, S: new THREE.Vector3(sx * 0.25, 0.56, 0), L1: 0.25, L2: 0.24, E: new THREE.Vector3(), H: new THREE.Vector3(), target: new THREE.Vector3(), pole: new THREE.Vector3() };
+    a.up = cast(mesh(new THREE.CapsuleGeometry(0.068, 0.2, 4, 12), cloth));
+    a.lo = cast(mesh(new THREE.CapsuleGeometry(0.062, 0.19, 4, 12), cloth));
+    a.hand = cast(mesh(new THREE.SphereGeometry(0.072, 14, 10), skin));
+    body.add(a.up, a.lo, a.hand); return a;
+  };
+  const arms = { L: mkArm(-1), R: mkArm(1) };
+  for (const sx of [-1, 1]) {   // бёдра вперёд над ливнёвкой, голени свисают вниз
+    const Hp = new THREE.Vector3(sx * 0.11, 0.06, 0.04), K = new THREE.Vector3(sx * 0.13, 0.06, 0.4), F = new THREE.Vector3(sx * 0.14, -0.3, 0.44);
+    const th = cast(mesh(new THREE.CapsuleGeometry(0.088, 0.3, 4, 12), pants)); placeBone(th, Hp, K); body.add(th);
+    const sh = cast(mesh(new THREE.CapsuleGeometry(0.078, 0.32, 4, 12), pants)); placeBone(sh, K, F); body.add(sh);
+    const sb = cast(mesh(new THREE.BoxGeometry(0.13, 0.09, 0.24), shoe)); sb.position.copy(F).add(new THREE.Vector3(0, -0.05, 0.05)); body.add(sb);
+  }
+  const kid = { root, body, head, faceMat, skin, arms, home: o.pos.clone(), mouth: new THREE.Vector3(0, -0.13, 0.3) };
+  kids.push(kid); return kid;
+}
+// двухзвенный IK: плечо S → локоть E → кисть H, локоть смотрит в сторону pole
+function solveArm(arm) {
+  const S = arm.S, D = _w1.subVectors(arm.target, S);
+  const L1 = arm.L1, L2 = arm.L2, d = clamp(D.length(), 0.03, L1 + L2 - 0.001); D.normalize();
+  const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
+  const P = _w2.subVectors(arm.pole, S); P.addScaledVector(D, -P.dot(D)); if (P.lengthSq() < 1e-6) P.set(0, -1, 0); P.normalize();
+  arm.E.copy(S).addScaledVector(D, a).addScaledVector(P, h);
+  arm.H.copy(S).addScaledVector(D, d);
+  placeBone(arm.up, S, arm.E); placeBone(arm.lo, arm.E, arm.H); arm.hand.position.copy(arm.H);
+}
+
+// --- сигарета ---
+const cig = {};
+function buildCig() {
+  const g = new THREE.Group(); s3.add(g);   // ось сигареты — +z (кончик с огоньком)
+  const paper = mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.13, 10), new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.7 })); paper.rotation.x = Math.PI / 2; paper.position.z = 0.02; g.add(paper);
+  const filt = mesh(new THREE.CylinderGeometry(0.0205, 0.0205, 0.05, 10), new THREE.MeshStandardMaterial({ color: 0xd98a3a, roughness: 0.7 })); filt.rotation.x = Math.PI / 2; filt.position.z = -0.07; g.add(filt);
+  const emberMat = new THREE.MeshStandardMaterial({ color: 0x331008, emissive: 0xff4a10, emissiveIntensity: 2 });
+  const ember = mesh(new THREE.SphereGeometry(0.021, 10, 8), emberMat); ember.position.z = 0.087; ember.scale.z = 0.5; g.add(ember);
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: softDotTexture(64), color: 0xff7a30, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+  glow.position.z = 0.09; g.add(glow);
+  Object.assign(cig, { g, emberMat, glow, ember, free: false, vel: new THREE.Vector3(), spin: new THREE.Vector3(), wet: false, acc: 0 });
+}
+// звёздочки «голова кружится»
+const dizzy = new THREE.Group();
+{
+  const st = new THREE.Shape();
+  for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.026 : 0.062, a = i / 10 * Math.PI * 2 + Math.PI / 2; i ? st.lineTo(Math.cos(a) * r, Math.sin(a) * r) : st.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+  const m = new THREE.MeshBasicMaterial({ color: 0xffe14a, side: THREE.DoubleSide, toneMapped: false });
+  for (let i = 0; i < 3; i++) dizzy.add(mesh(new THREE.ShapeGeometry(st), m));
+  s3.add(dizzy);
+}
+
+// таймлайн: [[время, поза], ...] — позы руки разрешаются в мировые точки каждый кадр
+function poseAt(track, t, resolve, out) {
+  let i = 1; while (i < track.length && t > track[i][0]) i++;
+  if (i >= track.length) return resolve(track[track.length - 1][1], out);
+  const [t0, p0] = track[i - 1], [t1, p1] = track[i];
+  resolve(p0, _w4); resolve(p1, _w5);
+  return out.lerpVectors(_w4, _w5, smooth(t0, t1, t));
+}
+function keyAt(track, t) {
+  if (t <= track[0][0]) return track[0][1];
+  for (let i = 1; i < track.length; i++) if (t <= track[i][0]) return lerp(track[i - 1][1], track[i][1], smooth(track[i - 1][0], track[i][0], t));
+  return track[track.length - 1][1];
+}
+const pulse = (t, at, w = 0.09) => Math.exp(-Math.pow((t - at) / w, 2));
+const HEAD_PITCH = -0.2;   // головы чуть запрокинуты к камере (она сверху) — лица по центру
+// лёжа на спине в ливнёвке: позвоночник вдоль ливнёвки (+x), живот вверх, головой от Димона
+const LIE_Q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0)));
+const LIE_POS = new THREE.Vector3(0.32, -0.05, GUT_W / 2 - 0.06);
+const _q1 = new THREE.Quaternion(), _e1 = new THREE.Euler();
+
+const CIG_ANIM = {
+  // Димон (слева) курит правой рукой, потом отдаёт сигу
+  dimonHand: [[0, 'mouth'], [1.15, 'mouth'], [1.6, 'rest'], [2.6, 'rest'], [3.3, 'give'], [3.85, 'give'], [4.5, 'rest'], [9.9, 'rest'], [10.3, 'belly']],
+  dimonOther: [[0, 'rest'], [9.9, 'rest'], [10.3, 'belly']],
+  dimonTurn: [[0, 0.2], [2.5, 0.2], [3.1, 0.45], [4.4, 0.45], [5.0, 0.3], [8.7, 0.3], [9.2, 0.42]],
+  dimonLook: [[0, 0.05], [9.0, 0.05], [9.4, 0.12]],
+  // я (справа) беру левой, кашляю в правый кулак, падаю
+  meHand: [[0, 'rest'], [2.9, 'rest'], [3.6, 'give'], [3.95, 'give'], [4.7, 'mouth'], [5.75, 'mouth'], [6.05, 'rest'], [8.8, 'rest'], [9.4, 'sky']],
+  meOther: [[0, 'rest'], [5.85, 'rest'], [6.05, 'fist'], [6.9, 'fist'], [7.3, 'rest'], [8.8, 'rest'], [9.4, 'flop']],
+  meTurn: [[0, 0.2], [2.8, 0.2], [3.2, -0.05], [4.2, -0.05], [4.8, 0.22]],
+  meLook: [[0, 0.08], [2.8, 0.08], [3.1, 0], [4.2, 0], [4.7, 0.08]],
+  handOver: 3.75, fall: 8.8, fallEnd: 9.35, cough: [5.9, 6.25, 6.6],
+};
+
+let cigT = 0, cigIdx = 0, splashDone = false;
+function resetCig() {
+  cigT = 0; cigIdx = 0; splashDone = false;
+  smoke3.clear(); splash.clear(); hideBubbles();
+  Object.assign(cig, { free: false, wet: false, acc: 0 });
+  cig.g.rotation.set(0, 0, 0);
+  kids.forEach((k) => { k.root.position.copy(k.home); k.root.rotation.set(0, 0, 0); k.body.rotation.set(0, 0, 0); k.head.rotation.set(0, 0, 0); k.faceMat.color.setRGB(1, 1, 1); k.skin.color.set(0xf0c4a0); });
+  dizzy.visible = false;
+  yard.boat.position.x = -1.9;
+  kids.forEach((k) => k.root.quaternion.identity());
+}
+
+function kidResolver(kid, arm, t) {
+  const sx = arm.sx;
+  return (pose, out) => {
+    switch (pose) {
+      case 'rest': return kid.body.localToWorld(out.set(sx * 0.19, 0.16, 0.32));
+      case 'belly': return kid.body.localToWorld(out.set(sx * 0.08, 0.3, 0.24));
+      case 'mouth': return kid.head.localToWorld(out.copy(kid.mouth)).add(_w3.set(sx * 0.07, -0.05, 0.09));
+      case 'fist': return kid.head.localToWorld(out.copy(kid.mouth)).add(_w3.set(sx * 0.02, -0.06, 0.08));
+      case 'give': return out.set(sx * -0.03, 0.66, 0.16);
+      case 'up': return kid.body.localToWorld(out.set(sx * 0.16 + Math.sin(t * 13) * 0.05, 1.28, 0.12));
+      case 'sky': return kid.body.localToWorld(out.copy(arm.S)).add(_w3.set(Math.sin(t * 13) * 0.07, 0.5, 0.06));   // рука из ливнёвки в небо
+      case 'flop': return kid.body.localToWorld(out.set(sx * 0.36, 0.2, 0.12));
+    }
+    return out;
+  };
+}
+function driveArm(kid, arm, track, t) {
+  poseAt(track, t, kidResolver(kid, arm, t), _w1);
+  kid.body.worldToLocal(arm.target.copy(_w1));
+  arm.pole.copy(arm.S).add(_w2.set(arm.sx * 0.5, -0.45, -0.12));
+  solveArm(arm);
+}
+
+function updateScene3(dt, t) {
+  if ((mode === 'cig' || mode === 'fromCig') && !window.__cigFreeze) cigT += dt;
+  const T = cigT, A = CIG_ANIM;
+  if (mode === 'cig') {
+    while (cigIdx < CIG_DIALOG.length && T >= CIG_DIALOG[cigIdx].t) { const l = CIG_DIALOG[cigIdx++]; showBubble(l, cigT, false); }
+    if (T >= CIG_SCENE_DURATION) leaveCig();
+  }
+  const [dimon, me] = kids;
+  // --- Димон ---
+  dimon.root.rotation.y = keyAt(A.dimonTurn, T);
+  dimon.head.rotation.y = keyAt(A.dimonLook, T) + Math.sin(t * 0.7) * 0.03;
+  const exhaleK = smooth(1.5, 1.8, T) * (1 - smooth(2.5, 2.9, T));
+  const laughK = smooth(9.7, 10.1, T);
+  dimon.head.rotation.x = HEAD_PITCH - 0.22 * exhaleK - 0.28 * laughK + Math.sin(T * 19) * 0.06 * laughK;
+  dimon.body.rotation.x = -0.12 * laughK + Math.sin(T * 21) * 0.045 * laughK + Math.sin(t * 1.3) * 0.012;
+  // --- я ---
+  const g = smooth(6.3, 8.0, T);                       // зеленею
+  const f = smooth(A.fall, A.fallEnd, T);              // падаю в ливнёвку
+  const after = Math.max(0, T - A.fallEnd);
+  let coughK = 0; for (const c of A.cough) coughK += pulse(T, c);
+  // сидя → кувырком на спину вдоль ливнёвки
+  me.root.quaternion.slerpQuaternions(_q1.setFromEuler(_e1.set(0, keyAt(A.meTurn, T), 0)), LIE_Q, f);
+  const bounce = after > 0 ? 0.04 * Math.sin(after * 15) * Math.exp(-after * 5) : 0;
+  me.root.position.lerpVectors(me.home, LIE_POS, f);
+  me.root.position.y += Math.sin(Math.PI * f) * 0.14 + bounce;
+  const inhaleK = smooth(4.85, 5.2, T) * (1 - smooth(5.6, 5.8, T));
+  me.body.rotation.x = (0.22 * coughK + Math.sin(t * 1.2) * 0.012) * (1 - f);
+  me.body.rotation.z = Math.sin(T * 5.5) * 0.11 * g * (1 - f);
+  me.head.rotation.x = (HEAD_PITCH - 0.12 * inhaleK + 0.18 * coughK) * (1 - f);
+  me.head.rotation.y = lerp(keyAt(A.meLook, T), 1.0, f);   // лёжа голова повёрнута лицом к камере
+  me.head.rotation.z = Math.sin(T * 4.3 + 1) * 0.16 * g * (1 - f) + Math.sin(T * 7) * 0.07 * smooth(A.fallEnd, A.fallEnd + 0.3, T);
+  me.faceMat.color.setRGB(lerp(1, 0.55, g), 1, lerp(1, 0.42, g));
+  me.skin.color.setRGB(lerp(0.94, 0.62, g), lerp(0.77, 0.86, g), lerp(0.63, 0.45, g));
+  kids.forEach((k) => k.root.updateMatrixWorld(true));
+  driveArm(dimon, dimon.arms.R, A.dimonHand, T);
+  driveArm(dimon, dimon.arms.L, A.dimonOther, T);
+  driveArm(me, me.arms.L, A.meHand, T);
+  driveArm(me, me.arms.R, A.meOther, T);
+
+  // --- сигарета ---
+  const holder = T < A.handOver ? dimon : me, harm = T < A.handOver ? dimon.arms.R : me.arms.L;
+  if (!cig.free && T >= A.fall + 0.1) {   // выронил
+    cig.free = true; cig.vel.set(0.35, 1.1, 0.25); cig.spin.set(rand(4, 7), rand(2, 4), 0);
+  }
+  if (!cig.free) {
+    const hand = holder.body.localToWorld(_w1.copy(harm.H));
+    const mouthW = holder.head.localToWorld(_w2.copy(holder.mouth));
+    const mk = 1 - smooth(0.05, 0.16, hand.distanceTo(_w4.copy(mouthW).add(_w3.set(harm.sx * 0.07, -0.05, 0.09))));
+    const heldDir = _w3.set(harm.sx * 0.55, 0.45, 0.7).normalize();
+    const heldPos = _w4.copy(hand).addScaledVector(heldDir, 0.075);
+    const mouthDir = _w5.set(harm.sx * 0.35, -0.08, 1).normalize();
+    const mouthPos = mouthW.addScaledVector(mouthDir, 0.09);
+    cig.g.position.lerpVectors(heldPos, mouthPos, mk);
+    heldDir.lerp(mouthDir, mk).normalize();
+    cig.g.lookAt(_w1.copy(cig.g.position).add(heldDir));
+  } else if (!cig.wet) {
+    cig.vel.y -= 6 * dt; cig.g.position.addScaledVector(cig.vel, dt);
+    cig.g.rotation.x += cig.spin.x * dt; cig.g.rotation.y += cig.spin.y * dt;
+    if (cig.g.position.y <= -0.29) { cig.wet = true; cig.g.position.y = -0.293; cig.g.rotation.set(0, 0.6, 0); }
+  }
+  let ember = cig.wet ? 0 : 0.3 + 0.7 * (smooth(0.15, 0.5, T) * (1 - smooth(1.0, 1.2, T)) + inhaleK);
+  cig.emberMat.emissiveIntensity = 0.2 + ember * 4.5;
+  cig.glow.material.opacity = ember; cig.glow.scale.setScalar(0.07 + 0.13 * ember);
+  cig.ember.getWorldPosition(_w1);
+  if (!cig.wet) {   // тонкая струйка от сигареты
+    cig.acc += dt * 9;
+    while (cig.acc >= 1) { cig.acc -= 1; smoke3.emit(_w1, _w2.set(rand(-0.04, 0.04), rand(0.12, 0.25), rand(-0.04, 0.04)), rand(1.8, 2.6), 0.025, rand(0.1, 0.18), 0.22); }
+  }
+  // выдох Димона — вверх и в сторону от меня
+  if (exhaleK > 0.05 && T < 3) {
+    dimon.head.localToWorld(_w1.copy(dimon.mouth)).z += 0.05;
+    const n = Math.random() < dt * 40 ? 1 : 0;
+    for (let i = 0; i < n + (Math.random() < dt * 20 ? 1 : 0); i++) smoke3.emit(_w1, _w2.set(rand(-0.7, -0.3), rand(0.25, 0.6), rand(0.3, 0.7)), rand(1.6, 2.4), rand(0.07, 0.12), rand(0.38, 0.6), 0.62);
+  }
+  // кашель — клубы дыма вперёд
+  for (const c of A.cough) if (T >= c && T - dt < c) {
+    me.head.localToWorld(_w1.copy(me.mouth)).z += 0.06;
+    for (let i = 0; i < 22; i++) smoke3.emit(_w1, _w2.set(rand(-0.4, 0.4), rand(-0.1, 0.4), rand(0.6, 1.3)), rand(1.2, 2), rand(0.06, 0.1), rand(0.32, 0.5), 0.7);
+  }
+  // плюх в ливнёвку
+  if (!splashDone && T >= A.fallEnd - 0.08) {
+    splashDone = true;
+    for (let i = 0; i < 40; i++) splash.emit(_w1.set(LIE_POS.x + rand(-0.2, 1.0), -0.28, rand(0.1, GUT_W - 0.1)), _w2.set(rand(-0.9, 0.9), rand(1.4, 2.6), rand(-0.4, 0.8)), rand(0.5, 0.8), rand(0.03, 0.05), rand(0.02, 0.04), 0.9);
+  }
+  // звёздочки над головой
+  const dz = smooth(7.0, 7.6, T);
+  dizzy.visible = dz > 0.01;
+  if (dizzy.visible) {
+    me.head.getWorldPosition(_w1);
+    dizzy.children.forEach((s, i) => {
+      const a = T * 4 + i * Math.PI * 2 / 3;
+      s.position.set(_w1.x + Math.cos(a) * 0.32, _w1.y + 0.4 + Math.sin(a * 2) * 0.03, _w1.z + Math.sin(a) * 0.2);
+      s.scale.setScalar(dz); s.lookAt(cam3.position); s.rotateZ(T * 5);
+    });
+  }
+  // кораблик упирается в меня
+  yard.boat.position.x = Math.min(-1.9 + T * 0.2, f > 0.5 ? LIE_POS.x - 0.17 : 9); yard.boat.rotation.z = Math.sin(t * 2.1) * 0.08; yard.boat.position.y = -0.28 + Math.sin(t * 2.7) * 0.006;
+  // камера: медленный наезд, лёгкая тряска при падении
+  const shake = pulse(T, A.fallEnd, 0.15) * 0.04;
+  const dist = cam3Dist * lerp(1.06, 0.95, smooth(0, CIG_SCENE_DURATION, T));
+  // после падения камера слегка смещается вправо, чтобы лежащий был в кадре (на телефоне — сильнее)
+  const look = _w5.copy(cam3Look); look.x += (cam3.aspect < 0.85 ? 0.38 : 0.12) * smooth(A.fall, A.fallEnd + 0.6, T);
+  cam3.position.copy(look).addScaledVector(cam3Dir, dist);
+  cam3.position.x += Math.sin(t * 0.23) * 0.12 + rand(-1, 1) * shake;
+  cam3.position.y += Math.sin(t * 0.31) * 0.06 + rand(-1, 1) * shake;
+  cam3.lookAt(look);
+  smoke3.update(dt); splash.update(dt);
+  if (mode === 'cig' || mode === 'fromCig') updateBubbles(cigT, cam3, (who, v) => kids[who].head.getWorldPosition(v).add(_w3.set(0, 0.5, 0)));
+}
+
+function layout3() {
+  const a = cam3.aspect, tanH = Math.tan(THREE.MathUtils.degToRad(cam3.fov / 2));
+  cam3Dist = a < 0.85 ? 1.3 / (tanH * a) : Math.max(1.85 / (tanH * a), 1.3 / tanH);
+  if (a < 0.85) cam3Look.set(0.3, 1.45, 0.1); else cam3Look.set(0.12, 0.5, 0.1);
+  const sc = renderer.domElement.height / (2 * tanH);
+  smoke3.mat.uniforms.uScale.value = sc; splash.mat.uniforms.uScale.value = sc;
 }
 
 // =====================================================================
@@ -920,7 +1452,7 @@ const hyper = (() => {
 // =====================================================================
 const audio = { muted: false };
 const mkTrack = (el) => ({ el, vol: 0, from: 0, target: 0, t0: 0, dur: 1, timer: 0 });
-const tracks = { song: mkTrack($('song')), space: mkTrack($('space')) };
+const tracks = { song: mkTrack($('song')), space: mkTrack($('space')), kasta: mkTrack($('kasta')) };
 function initAudio() { for (const tr of Object.values(tracks)) { tr.vol = tr.from = tr.target = 0; tr.el.volume = 0; } }
 // фейд по реальному времени — не зависит от FPS
 function fade(tr, v, sec) { tr.from = tr.vol; tr.target = v; tr.t0 = performance.now(); tr.dur = Math.max(20, sec * 1000); }
@@ -956,26 +1488,28 @@ document.addEventListener('visibilitychange', () => {
 // =====================================================================
 const bubbleEls = [0, 1, 2].map((i) => { const d = document.createElement('div'); d.className = 'bubble' + (i === 2 ? ' big' : ''); $('bubbles').appendChild(d); return d; });
 const activeBubbles = []; // {who, until}
-function showBubble(line) {
+// line: { who, text, dur?, shout? }; sceneT — часы текущей сцены; last — висит до конца сцены
+function showBubble(line, sceneT, last) {
   const el = bubbleEls[line.who];
   el.textContent = line.text;
+  el.classList.toggle('shout', !!line.shout);
   el.style.setProperty('--rot', (line.who === 0 ? -2 : line.who === 1 ? 2 : -1) + 'deg');
   el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
   for (let i = activeBubbles.length - 1; i >= 0; i--) if (activeBubbles[i].who === line.who) activeBubbles.splice(i, 1);
-  activeBubbles.push({ who: line.who, until: line === DIALOG[DIALOG.length - 1] ? Infinity : spaceT + BUBBLE_DURATION });
-  if (line.who === 2) { startExhale(0); startExhale(1); } else startExhale(line.who);
+  activeBubbles.push({ who: line.who, until: last ? Infinity : sceneT + (line.dur || BUBBLE_DURATION) });
 }
 function hideBubbles() { activeBubbles.length = 0; bubbleEls.forEach((e) => e.classList.remove('show')); }
 const _bp = new THREE.Vector3();
-function updateBubbles() {
+// anchor(who, v) — записывает в v мировую точку над головой говорящего
+function updateBubbles(sceneT, cam, anchor) {
   const W = innerWidth, H = innerHeight, margin = 10;
   for (let i = activeBubbles.length - 1; i >= 0; i--) {
     const b = activeBubbles[i], el = bubbleEls[b.who];
-    if (spaceT > b.until) { el.classList.remove('show'); activeBubbles.splice(i, 1); continue; }
+    if (sceneT > b.until) { el.classList.remove('show'); activeBubbles.splice(i, 1); continue; }
     let ax, ay;
-    if (b.who === 2) { ax = W / 2; ay = cam2.aspect < 0.85 ? H * 0.9 : H * 0.24 + el.offsetHeight; }
+    if (b.who === 2) { ax = W / 2; ay = cam.aspect < 0.85 ? H * 0.9 : H * 0.24 + el.offsetHeight; }
     else {
-      astronauts[b.who].head.getWorldPosition(_bp); _bp.y += 0.72; _bp.project(cam2);
+      anchor(b.who, _bp); _bp.project(cam);
       ax = (_bp.x * .5 + .5) * W; ay = (-_bp.y * .5 + .5) * H;
     }
     const w = el.offsetWidth, h = el.offsetHeight;
@@ -989,7 +1523,7 @@ function updateBubbles() {
 // =====================================================================
 // СОСТОЯНИЯ И ПЕРЕХОДЫ
 // =====================================================================
-let mode = 'start';           // start | photo | toSpace | space | toPhoto
+let mode = 'start';           // start | photo | toSpace | space | toPhoto | toCig | cig | fromCig
 let active = 1;               // какая сцена рисуется
 let transT = 0, afterT = -1;  // таймер прыжка и послесвечения
 let spaceT = 0, dialogIdx = 0;
@@ -1025,7 +1559,50 @@ function arrivePhoto() {
   setPhotoUI(true); lastInteract = clockT;
 }
 $('hookahBtn').addEventListener('click', goSpace);
-$('backBtn').addEventListener('click', goPhoto);
+$('backBtn').addEventListener('click', () => (mode === 'cig' ? leaveCig() : goPhoto()));
+
+// --- мультик: шторка-диафрагма закрывается → титр → открывается уже на мультике ---
+function setIris(k) {   // 1 — открыто полностью, 0 — закрыто
+  const el = $('iris');
+  if (k >= 1) { el.style.display = 'none'; return; }
+  el.style.display = 'block';
+  el.style.setProperty('--r', ((Math.hypot(innerWidth, innerHeight) / 2 + 4) * k).toFixed(1) + 'px');
+}
+function goCig() {
+  if (mode !== 'photo') return;
+  mode = 'toCig'; transT = 0;
+  setPhotoUI(false);
+  $('cardSmall').textContent = TEXT.cigCard1; $('cardBig').textContent = TEXT.cigCard2;
+  fadeOutPause(tracks.song);
+  // Каста стартует в клике (требование iOS) с начала файла — без перемотки, она не везде работает
+  seek(tracks.kasta.el, 0);
+  fade(tracks.kasta, 0, 0.02); play(tracks.kasta); fade(tracks.kasta, KASTA_VOLUME, 1.2);
+}
+function leaveCig() {
+  if (mode !== 'cig') return;
+  mode = 'fromCig'; transT = 0;
+  hideBubbles(); $('backBtn').classList.add('hidden');
+  fadeOutPause(tracks.kasta);
+  fade(tracks.song, 0, 0.02); play(tracks.song);   // продолжит с того же места
+}
+$('cigBtn').addEventListener('click', goCig);
+function updateIris(dt) {
+  if (mode === 'toCig') {
+    transT += dt; const t = transT, open0 = IRIS_CLOSE + CARD_HOLD;
+    if (t < IRIS_CLOSE) setIris(1 - easeInOut(t / IRIS_CLOSE));
+    else {
+      if (active !== 3) { active = 3; resetCig(); }
+      setIris(easeInOut(clamp((t - open0) / IRIS_OPEN, 0, 1)));
+    }
+    $('card').style.opacity = (smooth(IRIS_CLOSE, IRIS_CLOSE + 0.3, t) * (1 - smooth(open0 - 0.3, open0, t))).toFixed(3);
+    if (t >= open0 + IRIS_OPEN) { setIris(1); $('card').style.opacity = 0; mode = 'cig'; $('backBtn').classList.remove('hidden'); }
+  } else if (mode === 'fromCig') {
+    transT += dt;
+    if (transT < IRIS_CLOSE) setIris(1 - easeInOut(transT / IRIS_CLOSE));
+    else { active = 1; setIris(easeInOut(clamp((transT - IRIS_CLOSE) / IRIS_OPEN, 0, 1))); }
+    if (transT >= IRIS_CLOSE + IRIS_OPEN) { setIris(1); arrivePhoto(); }
+  }
+}
 
 function updateHyper(dt) {
   const flash = $('flash');
@@ -1074,7 +1651,11 @@ function updateScene1(dt, t) {
 function updateScene2(dt, t) {
   if (mode === 'space') {
     spaceT += dt;
-    while (dialogIdx < DIALOG.length && spaceT >= DIALOG[dialogIdx].t) showBubble(DIALOG[dialogIdx++]);
+    while (dialogIdx < DIALOG.length && spaceT >= DIALOG[dialogIdx].t) {
+      const line = DIALOG[dialogIdx++];
+      showBubble(line, spaceT, dialogIdx === DIALOG.length);
+      if (line.who === 2) { startExhale(0); startExhale(1); } else startExhale(line.who);
+    }
     if (spaceT >= SPACE_SCENE_DURATION) goPhoto();
   }
   // кальян кувыркается
@@ -1108,17 +1689,18 @@ function updateScene2(dt, t) {
   s2.updateMatrixWorld();
   updateHoses(t);
   updateSmoke(dt);
-  if (mode === 'space') updateBubbles();
+  if (mode === 'space') updateBubbles(spaceT, cam2, (who, v) => { astronauts[who].head.getWorldPosition(v); v.y += 0.72; });
 }
 
 let last = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.1, (now - last) / 1000); last = now; clockT += dt;
-  updateHyper(dt);
+  updateHyper(dt); updateIris(dt);
   renderer.setClearColor(0x000000, 1); renderer.clear();
   if (active === 1) { updateScene1(dt, clockT); renderer.toneMappingExposure = 1.05; renderer.render(s1, cam1); }
-  else { updateScene2(dt, clockT); renderer.toneMappingExposure = 0.85; renderer.render(s2, cam2); }
+  else if (active === 2) { updateScene2(dt, clockT); renderer.toneMappingExposure = 0.85; renderer.render(s2, cam2); }
+  else { updateScene3(dt, clockT); renderer.toneMappingExposure = 1.0; renderer.render(s3, cam3); }
   if (hyper.active) { renderer.clearDepth(); renderer.render(hs, hcam); }
 }
 
@@ -1126,10 +1708,10 @@ function onResize() {
   const w = innerWidth, h = innerHeight;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO));
   renderer.setSize(w, h);
-  for (const c of [cam1, cam2, hcam]) { c.aspect = w / h; c.updateProjectionMatrix(); }
+  for (const c of [cam1, cam2, hcam, cam3]) { c.aspect = w / h; c.updateProjectionMatrix(); }
   fitCityBg();
-  if (!astronauts.length) return;   // сцены ещё строятся
-  layout1(); layout2();
+  if (!astronauts.length || !kids.length) return;   // сцены ещё строятся
+  layout1(); layout2(); layout3();
 }
 addEventListener('resize', onResize);
 
@@ -1154,9 +1736,14 @@ async function boot() {
   makeAstronaut(f1, -1, 0xff6b3d);
   makeAstronaut(f2, 1, 0x3d8bff);
   buildHoses();
+  buildYard();
+  makeKid(f1, { pos: new THREE.Vector3(-0.42, 0, -0.16), hair: 0xc9a15e, cloth: 0x1d1f25, pants: 0x2b3550, collar: 0xf2f2f2, faceZoom: 0.74, faceShiftX: -0.07, faceShiftY: 0.04 });   // Димон
+  makeKid(f2, { pos: new THREE.Vector3(0.42, 0, -0.16), hair: 0x3a2a1f, cloth: 0xffffff, clothMap: stripesTexture(), pants: 0x1f1f22, faceZoom: 0.78, faceShiftY: 0.03 }); // я
+  buildCig();
+  resetCig();
   onResize();
   s2.updateMatrixWorld(); updateHoses(0);
-  try { renderer.compile(s2, cam2); renderer.compile(hs, hcam); } catch (e) {}
+  try { renderer.compile(s2, cam2); renderer.compile(hs, hcam); renderer.compile(s3, cam3); } catch (e) {}
   requestAnimationFrame(frame);
 
   const btn = $('startBtn');
@@ -1178,7 +1765,7 @@ async function boot() {
 boot().catch((e) => { console.error(e); $('err').textContent = 'Что-то не загрузилось 😢 Обнови страницу.'; $('err').style.display = 'flex'; });
 
 // для автотестов
-window.__bday = { get mode() { return mode; }, get spaceT() { return spaceT; }, goSpace, goPhoto, tracks, audio, THREE, renderer, s1, s2, cam1, cam2, frameGroup, astronauts, hookah };
+window.__bday = { get mode() { return mode; }, get spaceT() { return spaceT; }, get cigT() { return cigT; }, set cigT(v) { cigT = v; }, goSpace, goPhoto, goCig, leaveCig, kids, s3, cam3, cig, tracks, audio, THREE, renderer, s1, s2, cam1, cam2, frameGroup, astronauts, hookah };
 </script>
 </body>
 </html>
