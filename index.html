@@ -201,18 +201,21 @@ const PRODIGY_VOLUME     = 1.0;
 const IRIS_CLOSE = 0.6, IRIS_OPEN = 0.7, CARD_HOLD = 1.6;   // сек, шторка и титр
 
 // who: 0 — левый (светловолосый), 1 — правый (темноволосый), 2 — оба хором
-// t — секунда от начала космической сцены
+// t — секунда от начала космической сцены, dur — сколько висит реплика (≈ 13 знаков в секунду + запас)
 const DIALOG = [
-  { t: 0.8,  who: 1, text: 'Бро, мы реально курим кальян на МКС!' },
-  { t: 2.9,  who: 0, text: 'Со школы об этом мечтали, помнишь?' },
-  { t: 5.0,  who: 1, text: 'Смотри, дым вообще не идёт вверх!' },
-  { t: 7.0,  who: 0, text: 'Бро, тут нет верха. Невесомость 😎' },
-  { t: 9.0,  who: 1, text: 'Земля в окне — как на контурной карте' },
-  { t: 11.0, who: 0, text: 'Физичка бы нами сейчас гордилась' },
-  { t: 12.9, who: 2, text: 'Димон, с днём рождения! 🎂🚀' },
+  { t: 0.8,  who: 1, text: 'Помнишь, мы перед войной на Фестивальной курили кальян…', dur: 5.0 },
+  { t: 6.0,  who: 1, text: 'Тревога… Все уже всё понимали', dur: 3.0 },
+  { t: 9.3,  who: 0, text: 'Ага… Муторное время. Как вспомню — дрожь берёт', dur: 4.3 },
+  { t: 13.9, who: 1, text: 'Угу. Но мы тогда договорились:', dur: 2.8 },
+  { t: 16.9, who: 1, text: 'что бы ни случилось — дунем кэлл на МКС!', dur: 3.6 },
+  { t: 20.8, who: 0, text: 'Да, и, как видишь, у нас всё получилось!', dur: 3.4 },
+  { t: 24.5, who: 0, text: 'А прикинь, в какой-то из мультивселенных до сих пор война…', dur: 5.0 },
+  { t: 29.7, who: 0, text: '…и мы разъехались кто знает куда', dur: 3.0 },
+  { t: 33.0, who: 1, text: 'Да ну нах, не выдумывай! Никаких мультивселенных не существует!', dur: 5.0 },
+  { t: 38.2, who: 1, text: 'С ДНЮХОЙ, БРО! 🎂🚀', shout: true },
 ];
-const BUBBLE_DURATION      = 1.9;   // сек, сколько висит каждая реплика (последняя — до конца сцены)
-const SPACE_SCENE_DURATION = 15;    // сек, длительность сцены с кальяном
+const BUBBLE_DURATION      = 1.9;   // сек, по умолчанию, если у реплики нет dur (последняя — до конца сцены)
+const SPACE_SCENE_DURATION = 42;    // сек, длительность сцены с кальяном
 const HYPER_DURATION       = 1.2;   // сек, гиперпрыжок
 const HYPER_AFTERGLOW      = 0.6;   // сек, затухание вспышки после прыжка
 const SPACE_SONG_START     = 15.3;  // сек, с какого места играет space.mp3 (конец вступления, ~4 с до первого куплета)
@@ -2129,9 +2132,7 @@ function updateScene5(dt, t) {
     let tgt = bodyPt(me, sx * 0.3, 0.14, 0.06 + 0.13 * Math.sin(lp) * walkAmt, new THREE.Vector3());
     const shoulder = bodyPt(me, arm.S.x, arm.S.y, arm.S.z, new THREE.Vector3());
     if (sx < 0) {
-      // показываю на куст
       const toBush = new THREE.Vector3().subVectors(bushTop, shoulder).normalize();
-      tgt.lerp(shoulder.clone().addScaledVector(toBush, 0.48), pointK);
       // хватаю палку
       tgt.lerp(_r3.copy(STICK0).add(_r1.set(0, 0.05, 0)), bendK);
       // замах над головой ↔ удар по кусту
@@ -2139,8 +2140,12 @@ function updateScene5(dt, t) {
       const hit = shoulder.clone().addScaledVector(toBush, 0.47);
       tgt.lerp(up.lerp(hit, strikeK), swingOn);
       // честь: ладонь к краю колонки у виска
-      tgt.lerp(me.head.localToWorld(new THREE.Vector3(-0.33, -0.06, 0.4)), salK);
+      tgt.lerp(me.head.localToWorld(new THREE.Vector3(-(SPK.W / 2 + 0.06), 0.1, 0.33)), salK);   // у переднего края колонки на уровне виска
     } else {
+      // показываю на куст рукой со стороны куста: прямая рука чуть выше плеча, с «тычком» на «вот этот»
+      const jab = 0.02 * Math.max(0, Math.sin((T - 3.3) * 9)) * smooth(3.3, 3.5, T) * (1 - smooth(4.2, 4.5, T));
+      const pointDir = _r1.set(1, 0.28, -0.2).normalize();
+      tgt.lerp(shoulder.clone().addScaledVector(pointDir, 0.465 + jab), pointK);
       // «а я — директор»: большим пальцем в грудь
       tgt.lerp(bodyPt(me, 0.05, 0.48, 0.27, new THREE.Vector3()), chestK);
     }
@@ -2149,8 +2154,9 @@ function updateScene5(dt, t) {
       const grabK = smooth(F.pickBend, F.pickUp - 0.05, T) * (1 - smooth(F.onHead - 0.05, F.onHead + 0.2, T));
       tgt.lerp(box.localToWorld(new THREE.Vector3(sx * (SPK.W / 2 + 0.03), -0.05, 0.05)), grabK);
     }
-    // при отдании чести локоть уходит в сторону и вверх
-    limbTo(me, arm, tgt, sx < 0 ? _r3.set(sx * 0.6, -0.45 + 0.95 * salK, -0.12) : ARM_POLE(sx));
+    // при отдании чести рука по-мультяшному чуть вытягивается (иначе до виска на колонке не достаёт), локоть — в сторону и вверх
+    if (sx < 0) { const k = 1 + 0.24 * salK; arm.L1 = 0.25 * k; arm.L2 = 0.24 * k; arm.up.scale.y = arm.lo.scale.y = k; }
+    limbTo(me, arm, tgt, sx < 0 ? _r3.set(sx * (0.6 + 0.2 * salK), -0.45 + 0.75 * salK, -0.12 + 0.2 * salK) : _r3.set(sx * 0.5, -0.45 - 0.3 * pointK, -0.12));
   }
   for (const sx of [-1, 1]) {
     const arm = dimon.arms[sx < 0 ? 'L' : 'R'];
