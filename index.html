@@ -102,6 +102,20 @@
   #startBtn:active { transform:translateY(5px); box-shadow:0 2px 0 #8a5208, 0 0 30px rgba(255,190,80,.3); }
   #startBtn:disabled { filter:grayscale(.6) brightness(.8); cursor:wait; }
   #startSub { font-size:14px; color:rgba(255,255,255,.55); margin:0; text-align:center; }
+  /* письмо с оборота — на весь экран; в портрете повёрнуто, чтобы почерк был крупнее */
+  #letter { position:fixed; inset:0; z-index:15; display:flex; align-items:center; justify-content:center;
+    background:rgba(8,6,14,.9); cursor:zoom-out; opacity:0; visibility:hidden; transition:opacity .35s, visibility .35s; }
+  #letter.show { opacity:1; visibility:visible; }
+  #letter img { display:block; width:min(96vw, 92vh * 1.45); height:auto; border-radius:4px;
+    box-shadow:0 18px 60px rgba(0,0,0,.6); transform:scale(.94); transition:transform .35s; }
+  #letter.show img { transform:scale(1); }
+  @media (orientation: portrait) {
+    #letter img { width:min(92vh, 138vw); }
+    #letter.show img { transform:rotate(90deg); }
+    #letter img { transform:rotate(90deg) scale(.94); }
+  }
+  #letterClose { position:absolute; top:calc(env(safe-area-inset-top) + 12px); right:14px; width:44px; height:44px;
+    border-radius:50%; border:0; background:rgba(255,255,255,.14); color:#fff; font:400 26px/44px sans-serif; cursor:pointer; }
   #err { position:fixed; inset:0; display:none; align-items:center; justify-content:center; text-align:center; padding:24px; z-index:20; background:#07060f; }
 </style>
 </head>
@@ -127,6 +141,7 @@
   <button id="startBtn" disabled></button>
   <p id="startSub"></p>
 </div>
+<div id="letter"><img src="letter.jpg" alt="" decoding="async"><button id="letterClose" aria-label="Закрыть">✕</button></div>
 <div id="err"></div>
 
 <audio id="song" src="song.mp3" preload="auto" loop></audio>
@@ -153,9 +168,7 @@ const TEXT = {
   hint:       'Покрути рамку пальцем — на обороте тоже кое-что есть',
   hookahBtn:  'Дунуть кальян с бро 💨',
   backBtn:    '↩ Назад',
-  frameBack1: 'С днём рождения, Димон!',
-  frameBack2: '5.12',
-  frameBack3: 'Мечты сбываются, бро 🚀',
+  frameBackHint: 'Нажми, чтобы прочитать 🔍',
   stationSign:'МКС · МОДУЛЬ «ДРУЖБА»',
   stationSign2:'КАЛЬЯННАЯ ЗОНА 💨',
   webglError: 'Браузер не тянет 3D 😢 Открой ссылку в Chrome или Safari.',
@@ -329,6 +342,22 @@ controls.dampingFactor = 0.08;
 controls.rotateSpeed = 0.75;
 controls.zoomSpeed = 0.7;
 let lastInteract = 0, interacting = false;
+// короткий тап (без поворота) по обороту рамки — открыть письмо на весь экран
+const letterEl = document.getElementById('letter');
+const tapRay = new THREE.Raycaster(), tapNdc = new THREE.Vector2();
+let tapStart = null;
+renderer.domElement.addEventListener('pointerdown', (e) => { tapStart = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+renderer.domElement.addEventListener('pointerup', (e) => {
+  const st = tapStart; tapStart = null;
+  if (!st || mode !== 'photo' || Math.hypot(e.clientX - st.x, e.clientY - st.y) > 10 || performance.now() - st.t > 450) return;
+  const back = frameGroup.userData.back; if (!back) return;
+  tapNdc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  tapRay.setFromCamera(tapNdc, cam1);
+  if (tapRay.intersectObject(back, false).length) letterEl.classList.add('show');   // задник односторонний: попадаем, только если он к нам лицом
+});
+const closeLetter = () => letterEl.classList.remove('show');
+letterEl.addEventListener('click', closeLetter);
+addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLetter(); });
 controls.addEventListener('start', () => { interacting = true; lastInteract = clockT; });
 controls.addEventListener('end', () => { interacting = false; lastInteract = clockT; });
 
@@ -401,7 +430,7 @@ function buildFrame(photoTex) {
   // задник с поздравлением
   const bw = FRAME_OUTER_W - 0.16, bh = FRAME_OUTER_H - 0.16;
   const back = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), new THREE.MeshStandardMaterial({ map: makeBackTexture(bw / bh), roughness: 0.85, metalness: 0 }));
-  back.rotation.y = Math.PI; back.position.z = -0.155; frameGroup.add(back);
+  back.rotation.y = Math.PI; back.position.z = -0.155; frameGroup.add(back); frameGroup.userData.back = back;
   // петелька для гвоздя
   const hook = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.018, 8, 24, Math.PI), goldDark);
   hook.position.set(0, FRAME_OUTER_H / 2 - 0.35, -0.165); frameGroup.add(hook);
@@ -413,30 +442,41 @@ function fitFont(x, text, family, size, maxW) {
   return s;
 }
 function makeBackTexture(aspect) {
-  const W = 1024, H = Math.round(W / aspect);
+  const W = 2048, H = Math.round(W / aspect);
   const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
   // крафт-картон
   x.fillStyle = '#c39260'; x.fillRect(0, 0, W, H);
-  for (let i = 0; i < 4000; i++) {
+  for (let i = 0; i < 16000; i++) {
     x.fillStyle = Math.random() < .5 ? `rgba(90,50,20,${rand(.04, .12)})` : `rgba(255,230,190,${rand(.04, .1)})`;
-    x.fillRect(rand(0, W), rand(0, H), rand(1, 3), rand(1, 2));
+    x.fillRect(rand(0, W), rand(0, H), rand(2, 6), rand(2, 4));
   }
-  for (let i = 0; i < 120; i++) { x.strokeStyle = `rgba(110,70,30,${rand(.05, .14)})`; x.lineWidth = 1; x.beginPath(); const yy = rand(0, H), xx = rand(0, W); x.moveTo(xx, yy); x.lineTo(xx + rand(20, 90), yy + rand(-4, 4)); x.stroke(); }
+  for (let i = 0; i < 240; i++) { x.strokeStyle = `rgba(110,70,30,${rand(.05, .14)})`; x.lineWidth = 2; x.beginPath(); const yy = rand(0, H), xx = rand(0, W); x.moveTo(xx, yy); x.lineTo(xx + rand(40, 180), yy + rand(-8, 8)); x.stroke(); }
   const vg = x.createRadialGradient(W / 2, H / 2, H * .2, W / 2, H / 2, W * .7);
   vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(60,30,5,.35)'); x.fillStyle = vg; x.fillRect(0, 0, W, H);
-  // рамочка
-  x.strokeStyle = 'rgba(70,35,10,.55)'; x.lineWidth = 4; x.strokeRect(38, 38, W - 76, H - 76);
-  x.lineWidth = 1.5; x.strokeRect(50, 50, W - 100, H - 100);
-
-  x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.fillStyle = '#3d1c08';
-  fitFont(x, TEXT.frameBack1, 'Lobster', 92, W - 150); x.fillText(TEXT.frameBack1, W / 2, H * .27);
-  x.fillStyle = '#9b1b1b'; x.shadowColor = 'rgba(255,220,160,.6)'; x.shadowOffsetY = 3;
-  fitFont(x, TEXT.frameBack2, 'Lobster', 200, W - 150); x.fillText(TEXT.frameBack2, W / 2, H * .53);
-  x.shadowColor = 'transparent';
-  x.fillStyle = '#3d1c08';
-  fitFont(x, TEXT.frameBack3, 'Pangolin', 66, W - 150); x.fillText(TEXT.frameBack3, W / 2, H * .79);
-  return canvasTex(c);
+  // подпись внизу: письмо можно открыть
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = 'rgba(61,28,8,.85)';
+  fitFont(x, TEXT.frameBackHint, 'Pangolin', 78, W - 300); x.fillText(TEXT.frameBackHint, W / 2, H * .925);
+  const tex = canvasTex(c);
+  // письмо: лист чуть наискось, с тенью, приклеен скотчем
+  const img = new Image();
+  img.onload = () => {
+    const sw = W * .86, sh = sw * img.height / img.width, cx = W / 2, cy = H * .455;
+    x.save(); x.translate(cx, cy); x.rotate(-0.018);
+    x.shadowColor = 'rgba(40,20,5,.45)'; x.shadowBlur = 40; x.shadowOffsetX = 10; x.shadowOffsetY = 18;
+    x.fillStyle = '#f7f1e2'; x.fillRect(-sw / 2, -sh / 2, sw, sh);
+    x.shadowColor = 'transparent';
+    x.drawImage(img, -sw / 2, -sh / 2, sw, sh);
+    for (const [tx, ty, a] of [[-sw / 2 + 40, -sh / 2 + 10, -0.7], [sw / 2 - 40, -sh / 2 + 10, 0.7], [-sw / 2 + 40, sh / 2 - 10, 0.7], [sw / 2 - 40, sh / 2 - 10, -0.7]]) {
+      x.save(); x.translate(tx, ty); x.rotate(a);
+      x.fillStyle = 'rgba(250,240,200,.55)'; x.fillRect(-110, -30, 220, 60);
+      x.fillStyle = 'rgba(255,255,255,.25)'; x.fillRect(-110, -30, 220, 8);
+      x.restore();
+    }
+    x.restore();
+    tex.needsUpdate = true;
+  };
+  img.src = 'letter.jpg';
+  return tex;
 }
 
 // конфетти
