@@ -349,13 +349,15 @@ let tapStart = null;
 renderer.domElement.addEventListener('pointerdown', (e) => { tapStart = { x: e.clientX, y: e.clientY, t: performance.now() }; });
 renderer.domElement.addEventListener('pointerup', (e) => {
   const st = tapStart; tapStart = null;
-  if (!st || mode !== 'photo' || Math.hypot(e.clientX - st.x, e.clientY - st.y) > 10 || performance.now() - st.t > 450) return;
+  if (!st || mode !== 'photo' || Math.hypot(e.clientX - st.x, e.clientY - st.y) > 16 || performance.now() - st.t > 600) return;
   const back = frameGroup.userData.back; if (!back) return;
   tapNdc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   tapRay.setFromCamera(tapNdc, cam1);
-  if (tapRay.intersectObject(back, false).length) letterEl.classList.add('show');   // задник односторонний: попадаем, только если он к нам лицом
+  if (tapRay.intersectObject(back, false).length) { letterEl.classList.add('show'); letterOpenedAt = performance.now(); }   // задник односторонний: попадаем, только если он к нам лицом
 });
-const closeLetter = () => letterEl.classList.remove('show');
+// на телефоне после касания браузер шлёт ещё и click — он попадает уже в открытое письмо; его игнорируем
+let letterOpenedAt = 0;
+const closeLetter = () => { if (performance.now() - letterOpenedAt > 500) letterEl.classList.remove('show'); };
 letterEl.addEventListener('click', closeLetter);
 addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLetter(); });
 controls.addEventListener('start', () => { interacting = true; lastInteract = clockT; });
